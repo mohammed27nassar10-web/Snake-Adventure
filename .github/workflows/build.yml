@@ -19,6 +19,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 35
+          build-tools: 35.0.0
+
       - name: Install dependencies
         run: |
           sudo apt-get update
@@ -30,33 +36,16 @@ jobs:
             libncurses5-dev libtinfo5 \
             cmake libffi-dev libssl-dev
 
-      - name: Install Buildozer
+      - name: Configure Buildozer
+        run: |
+          echo "APP_ANDROID_SDK_PATH=$ANDROID_HOME" >> $GITHUB_ENV
+          sed -i '/^\[app\]/a android.skip_update = True' buildozer.spec
+
+      - name: Build APK
         run: |
           python3 -m venv build-env
           source build-env/bin/activate
           pip install buildozer cython==0.29.36
-
-      - name: Initialize Android SDK
-        run: |
-          source build-env/bin/activate
-          buildozer android debug || true
-
-      - name: Install stable Android tools
-        run: |
-          SDK="$HOME/.buildozer/android/platform/android-sdk"
-          yes | "$SDK/tools/bin/sdkmanager" --licenses || true
-          yes | "$SDK/tools/bin/sdkmanager" \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-      - name: Configure SDK
-        run: |
-          sed -i '/^\[buildozer\]/i android.skip_update = True' buildozer.spec
-
-      - name: Build APK
-        run: |
-          source build-env/bin/activate
           buildozer android debug
 
       - name: Upload APK
